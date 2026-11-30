@@ -1,0 +1,50 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Fiche fictive</title>
+<style>body {font: 15px/1.4 "Segoe UI",sans-serif} #ContentPlaceHolder1_PanelModifyAntecedent {background:white;border:1px solid #8998a7;padding:16px;width:390px;border-radius:5px} label {display:block;margin:5px 0} input, textarea, select {display:block;width:95%;font:inherit} textarea {height:54px} button {font:inherit}</style>
+<div class="sca"><table title="Les éléments resultant de la recherche d'une pathologie sont autorisés à être lâché sur cet onglet."><tr><td>
+    <div class="sma" title="Type de l'onglet : Antécédents">Antécédents Médicaux</div>
+    <img title="Ajouter un antécédent (libre)" onclick="ouvrir('')"><div class="sta" onclick="OnDropPostBack(0)"></div></td></tr></table></div>
+<span id="ContentPlaceHolder1_LabelILTitreRecherche">Recherche d'une pathologie dans la base des CIM10</span>
+<input name="ctl00$ContentPlaceHolder1$TextBoxFind">
+<div id="ContentPlaceHolder1_ArbreCim10UCForm1_TreeViewCim10">
+    <table><tr><td><a id="result">Votre recherche</a></td></tr></table><div id="resultNodes"><a>M17 <img title="Drag and Drop"></a></div>
+</div>
+<div id="ContentPlaceHolder1_PanelModifyAntecedent" hidden>
+    <strong>Fiche de l’antécédent fictif</strong>
+    <label>Intitulé<input id="ContentPlaceHolder1_TextBoxAntecedentNom"></label>
+    <span id="ContentPlaceHolder1_LabelAntecedentCIM10"></span>
+    <label>Onglet<select id="ContentPlaceHolder1_DropDownListOngletByType"><option>Antécédents Médicaux</option></select></label>
+    <label>Commentaire<textarea id="ContentPlaceHolder1_TextBoxAntecedentCommentaire"></textarea></label>
+    <button id="ContentPlaceHolder1_ButtonValid">Enregistrer</button><button id="ContentPlaceHolder1_ButtonCancel">Annuler</button>
+    <span id="ContentPlaceHolder1_LabelErrorMessage"></span>
+</div>
+<script>
+const id = new URL(location.href).searchParams.get("PatDk").split("|")[0];
+const get = suffix => document.getElementById("ContentPlaceHolder1_" + suffix);
+const panel = get("PanelModifyAntecedent");
+const db = parent.dossiers[id] || [];
+let cible;
+function ouvrir(titre) {
+    const item = db.find(item => item.titre === titre);
+    cible = item;
+    get("TextBoxAntecedentNom").value = titre;
+    get("TextBoxAntecedentCommentaire").value = item?.description || "";
+    get("LabelAntecedentCIM10").textContent = item?.cim10Code || "";
+    panel.hidden = false;
+}
+function OnDropPostBack() { ouvrir("Gonarthrose"); get("LabelAntecedentCIM10").textContent = "M17"; }
+function ModifyAtcd(table) { ouvrir(table.textContent); }
+for (const item of db) {
+    const table = document.createElement("table");
+    table.setAttribute("onclick", "ModifyAtcd(this)");
+    table.insertRow().insertCell().textContent = item.titre;
+    document.querySelector(".sca").append(table);
+}
+get("ButtonCancel").onclick = () => { panel.hidden = true; };
+get("ButtonValid").onclick = () => {
+    const item = { titre: get("TextBoxAntecedentNom").value, description: get("TextBoxAntecedentCommentaire").value, cim10Code: get("LabelAntecedentCIM10").textContent };
+    if (cible) Object.assign(cible, item); else db.push(item);
+    parent.journal.push({ patient: id, ...item });
+    parent.sendWedaNotif({ message: "Enregistrement simulé dans le dossier fictif · " + item.titre });
+    panel.hidden = true;
+};
+</script></html>

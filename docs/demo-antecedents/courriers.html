@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weda Helper · Démonstration des antécédents</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 "Segoe UI", sans-serif; color: #233346; background: #f2f5f8; }
+main { max-width: 950px; margin: 32px auto; background: white; border: 1px solid #cbd4dd; border-radius: 6px; overflow: hidden; }
+header { background: #26445e; color: white; padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; }
+header strong { font-size: 19px; }
+#messageList { display: flex; gap: 8px; padding: 13px 22px; border-bottom: 1px solid #d7dfe6; }
+button { font: inherit; cursor: pointer; }
+.messageLineItem, .docImportButtons button { padding: 4px 10px; border: 1px solid #9cabb7; border-radius: 4px; color: #243747; background: #fff; }
+.selected .messageLineItem { background: #e7eff6; border-color: #637e98; }
+article { padding: 12px 22px 20px; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+p { margin: 0; }
+.docImportButtons { padding: 10px 18px; background: #edf1f4; align-items: center; gap: 5px; }
+#demoJournal { padding: 8px 22px; color: #485b6a; font-size: 13px; }
+</style>
+<main>
+<header><strong>Échanges sécurisés</strong><span>Démonstration sur données fictives</span></header>
+<div id="messageList">
+    <div class="messageListItem selected"><button class="messageLineItem"><span class="subjectRow">Courrier de suivi</span></button></div>
+    <div class="messageListItem"><button class="messageLineItem"><span class="subjectRow">Deuxième courrier</span></button></div>
+</div>
+<div id="messageContainer">
+    <article><h1>Courrier de suivi</h1><p class="messageBody">Le courrier fictif signale une gonarthrose gauche et précise le suivi de l’asthme déjà au dossier.</p></article>
+    <div id="picker"></div>
+    <div class="docImportButtons"><button type="button" class="btnImport importPatient">Un patient</button><button type="button" class="button valid">Importer le courrier</button></div>
+</div>
+<div id="demoJournal" aria-live="polite">Cliquez sur « Un patient » pour analyser le courrier fictif.</div>
+</main>
+<script>
+const baseUrl = location.origin;
+const gotDataFromWeda = true;
+const publishedChatApi = null;
+const options = { autoPdfParser: true, verifierEtMettreAJourAntecedents: true };
+const getOption = (key, cb) => cb(options[key]);
+const getOptionPromise = async key => options[key];
+const setStorageOption = (key, value) => { options[key] = value; };
+window.chrome ||= {};
+window.chrome.runtime = { getURL: file => new URL("/" + file, location.origin).href };
+window.chrome.storage = { local: { get: async key => ({ [key]: options[key] }), set: async changes => Object.assign(options, changes) } };
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const recordMetrics = () => {};
+const mouseoutW = () => {};
+window.sendWedaNotif = ({ message }) => { document.querySelector("#demoJournal").textContent = message; };
+const sendWedaNotifAllTabs = sendWedaNotif;
+const clicCSPLockedElement = selector => document.querySelector(selector)?.click();
+const patients = [
+    { id: "101", nom: "CAMILLE FICTIVE", naissance: "01/02/1980" },
+    { id: "202", nom: "LOUIS FICTIF", naissance: "03/04/1982" },
+];
+const corps = [document.querySelector(".messageBody").textContent, "Le deuxième courrier fictif concorde avec le dossier de Louis."];
+let actif = 0;
+window.dossiers = { "101": [{ titre: "Asthme", description: "Suivi en cours" }], "202": [] };
+window.journal = [];
+let appelsIA = 0;
+function ouvrirRecherche() {
+    const patient = patients[actif];
+    const prefixe = "ContentPlaceHolder1_FindPatientUcForm1_";
+    document.querySelector("#picker").innerHTML = '<div id="' + prefixe + 'PanelFindPatient"><select id="' + prefixe + 'DropDownListRechechePatient"><option value="Naissance">Naissance</option></select> <input id="' + prefixe + 'TextBoxRecherchePatientByDate"><button id="' + prefixe + 'ButtonRecherchePatient">Rechercher</button><button id="' + prefixe + 'ButtonRechercheAnnuler">Annuler</button><div class="grid-item_tr"><button id="' + prefixe + 'PatientsGridOld_LinkButtonPatientGetNomPrenom_0"></button></div></div>';
+    const link = document.querySelector(".grid-item_tr button");
+    link.textContent = patient.nom;
+    link.title = patient.id + "|0|0|0";
+    const close = () => document.querySelector("#picker").replaceChildren();
+    link.onclick = () => setTimeout(close, 0);
+    document.getElementById(prefixe + "ButtonRechercheAnnuler").onclick = close;
+}
+document.querySelector(".importPatient").onclick = ouvrirRecherche;
+document.querySelectorAll(".messageLineItem").forEach((line, index) => line.onclick = () => {
+    actif = index;
+    document.querySelectorAll(".messageListItem").forEach((row, i) => row.classList.toggle("selected", index === i));
+    document.querySelector("h1").textContent = line.textContent;
+    document.querySelector(".messageBody").textContent = corps[actif];
+    document.querySelector("#demoJournal").textContent = "Cliquez sur « Un patient » pour analyser le courrier fictif.";
+});
+document.querySelector(".button.valid").onclick = () => sendWedaNotif({message: "Import du courrier simulé."});
+</script>
+<script src="/src/utils/dom-oberver.js"></script>
+<script src="/src/utils/floatingPanelLayout.js"></script>
+<script src="/src/utils/tweaks.js"></script>
+<script src="/src/utils/patientLink.js"></script>
+<script src="/src/utils/iframeHelpers.js"></script>
+<script src="/src/utils/dataScrapper.js"></script>
+<script src="/src/utils/ongletsAntecedents.js"></script>
+<script src="/src/utils/dataInserters/dataInserterATCD.js"></script>
+<script src="/src/utils/ai/offscreenBridge.js"></script>
+<script src="/src/utils/ai/pdfParserAIExtraction.js"></script>
+<script src="/src/features/antecedentsComparePanel.js"></script>
+<script src="/src/features/pdfParser.js"></script>
+<script>
+// Seuls les services externes et les données d’entrée sont simulés. Le parcours,
+// la comparaison, le cache et les actions du bandeau viennent des fichiers de la PR.
+getPatientInfo = async id => ({ patientFileUrl: "/FolderMedical/PatientViewForm.aspx?PatDk=" + id + "%7C0%7C0%7C0" });
+window.recoverPatientData = async (_, id) => ({ antecedents: [{ titre: "Antécédents Médicaux", items: dossiers[id] }] });
+window.libelleCim10 = async code => code === "M17" ? "Gonarthrose" : null;
+extractRelevantData = async () => ({ dateOfBirth: patients[actif].naissance, nameMatches: [patients[actif].nom] });
+prepareChatApi = async () => ({});
+buildChainLauncher = async () => () => {
+    appelsIA++;
+    resolvePendingAntecedentsDiscordances(actif === 0 ? [
+        { action: "ajouter", data: { nom: "M17", searchType: "CIM10", onglet: "Antécédents Médicaux", commentaire: "Gonarthrose du genou gauche." } },
+        { action: "modifier", nomCible: "Asthme", data: { commentaire: "Suivi annuel mentionné dans le courrier." } },
+    ] : []);
+};
+</script></html>
